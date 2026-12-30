@@ -1,0 +1,246 @@
+/* Oculto quando fechado; só aplica layout quando [open] */
+.modal-viagem {
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 1.5rem;
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-corpo);
+  inline-size: min(92vw, 32rem);
+  max-block-size: 92dvh;
+  margin: auto;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  overflow: auto;
+  transition: inline-size 0.2s ease;
+}
+
+.modal-viagem--expandido {
+  inline-size: min(94vw, 56rem);
+}
+
+.modal-viagem[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Impede rolagem da página atrás do modal sem travar html/body */
+.modal-viagem:modal {
+  overscroll-behavior: contain;
+}
+
+.modal-viagem::backdrop {
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.modal-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Palco escuro para destacar a foto ampliada sem cortar bordas */
+.modal-foto-palco {
+  position: relative;
+  background-color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 15rem;
+  max-block-size: min(56dvh, 27rem);
+  overflow: clip;
+}
+
+.modal-viagem--expandido .modal-foto-palco {
+  max-block-size: 76dvh;
+}
+
+.modal-foto-img {
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: inherit;
+  object-fit: contain;
+  display: block;
+  cursor: zoom-in;
+}
+
+.modal-viagem--expandido .modal-foto-img {
+  cursor: zoom-out;
+}
+
+.modal-foto-iniciais {
+  inline-size: 100%;
+  min-block-size: 15rem;
+  background: linear-gradient(135deg, var(--cor-azul), var(--cor-indigo));
+  color: #ffffff;
+  font-size: 3rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-botao-fechar {
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-end: 0.875rem;
+  inline-size: 2.375rem;
+  block-size: 2.375rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.modal-botao-fechar:hover {
+  background-color: rgba(15, 23, 42, 0.85);
+  transform: scale(1.05);
+}
+
+.modal-botao-fechar:focus-visible,
+.modal-botao-expandir:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.modal-botao-fechar svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.modal-botao-expandir {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.modal-botao-expandir:hover {
+  background-color: rgba(15, 23, 42, 0.88);
+}
+
+.modal-botao-expandir svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+}
+
+/* Conteúdo textual abaixo da foto */
+.modal-corpo {
+  padding: 1.25rem 1.375rem 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.modal-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.modal-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--cor-texto-principal);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.modal-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--cor-texto-secundario);
+}
+
+.modal-local svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--cor-indigo);
+  flex-shrink: 0;
+}
+
+/* 3 blocos de métricas inspirados no mockup */
+.modal-metricas {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+@media (max-width: 420px) {
+  .modal-metricas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.modal-metrica {
+  background-color: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.5rem;
+  text-align: center;
+  min-inline-size: 0;
+}
+
+.modal-metrica-rotulo {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.modal-metrica-valor {
+  margin: 0.1875rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seção opcional de relato */
+.modal-relato-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.modal-relato-rotulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.modal-relato-texto {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--cor-texto-corpo);
+  background-color: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  text-wrap: pretty;
+}

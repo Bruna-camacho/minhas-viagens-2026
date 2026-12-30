@@ -1,0 +1,6 @@
+@MinhasViagens.Api_HostAddress = http://localhost:5078
+
+GET {{MinhasViagens.Api_HostAddress}}/api/retrospectiva
+Accept: application/json
+
+###

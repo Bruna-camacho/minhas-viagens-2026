@@ -1,0 +1,196 @@
+.mapa-container {
+  position: relative;
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 540px;
+  block-size: max(540px, calc(100dvh - 215px));
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  overflow: clip;
+}
+
+.mapa-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.mapa-aviso {
+  background-color: var(--cor-erro-suave);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  color: var(--cor-erro);
+}
+
+.mapa-aviso h2 {
+  font-size: 1.0625rem;
+  margin-block-end: 0.375rem;
+}
+
+.mapa-aviso code {
+  background-color: rgba(220, 38, 38, 0.08);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}
+
+/* Pino de Casa (Araraquara - SP) */
+.pino-casa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.pino-casa-circulo {
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  border-radius: 9999px;
+  background-color: var(--cor-texto-principal);
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 14px -2px rgba(15, 23, 42, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+}
+
+.pino-casa-etiqueta {
+  margin-block-start: 0.1875rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background-color: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+/* Pinos circulares com foto de cada viagem (baseados no mockup) */
+.pino-viagem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transform-origin: bottom center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pino-viagem:hover,
+.pino-viagem--selecionado {
+  transform: scale(1.16) translateY(-4px);
+}
+
+.pino-foto-circulo {
+  inline-size: 3.375rem;
+  block-size: 3.375rem;
+  border-radius: 9999px;
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 0 0 2.5px var(--cor-indigo),
+    0 10px 18px -4px rgba(15, 23, 42, 0.42);
+  overflow: clip;
+  background-color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pino-viagem--selecionado .pino-foto-circulo {
+  box-shadow:
+    0 0 0 3px var(--cor-azul),
+    0 12px 22px -4px rgba(37, 99, 235, 0.45);
+}
+
+.pino-foto-circulo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pino-iniciais {
+  inline-size: 100%;
+  block-size: 100%;
+  background: linear-gradient(135deg, var(--cor-azul), var(--cor-indigo));
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pino-pontinha {
+  inline-size: 0;
+  block-size: 0;
+  border-inline-start: 7px solid transparent;
+  border-inline-end: 7px solid transparent;
+  border-block-start: 9px solid var(--cor-indigo);
+  margin-block-start: -1px;
+  filter: drop-shadow(0 3px 2px rgba(15, 23, 42, 0.25));
+}
+
+.pino-viagem--selecionado .pino-pontinha {
+  border-block-start-color: var(--cor-azul);
+}
+
+.pino-etiqueta {
+  margin-block-start: 0.1875rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  color: var(--cor-texto-corpo);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+/* Botão flutuante "Ver Todos" no canto inferior esquerdo (sem cobrir os controles de zoom do Google à direita) */
+.mapa-botao-ver-todos {
+  position: absolute;
+  inset-block-end: 1.25rem;
+  inset-inline-start: 1rem;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--cor-borda);
+  background-color: var(--cor-superficie-translucida);
+  backdrop-filter: blur(6px);
+  color: var(--cor-texto-corpo);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.18);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.mapa-botao-ver-todos:hover {
+  background-color: var(--cor-superficie);
+  transform: translateY(-1px);
+}
+
+.mapa-botao-ver-todos:focus-visible {
+  outline: 2px solid var(--cor-indigo);
+  outline-offset: 2px;
+}
+
+.mapa-botao-ver-todos svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}

@@ -1,0 +1,29 @@
+.video-secao {
+  inline-size: 100%;
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 1.5rem;
+  padding: 0.5rem;
+  box-shadow: var(--sombra-card);
+  overflow: clip;
+}
+
+@media (min-width: 640px) {
+  .video-secao {
+    padding: 0.625rem;
+  }
+}
+
+.video-player {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 1.125rem;
+  background-color: var(--cor-texto-principal);
+}
+
+.video-player:focus-visible {
+  outline: 2px solid var(--cor-rosa-escuro);
+  outline-offset: 2px;
+}

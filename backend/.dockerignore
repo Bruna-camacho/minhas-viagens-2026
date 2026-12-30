@@ -1,0 +1,21 @@
+# Pastas de build local do .NET
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Banco de dados SQLite local (no container o DbInitializer recria e popula automaticamente)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Arquivos do próprio Docker e controle de versão
+Dockerfile*
+.dockerignore
+.git/
+.gitignore

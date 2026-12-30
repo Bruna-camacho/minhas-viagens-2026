@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minhas Viagens 2026</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS e JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+
+    /* Ajustes do Leaflet */
+    .leaflet-container {
+      font-family: 'Inter', sans-serif !important;
+      z-index: 10;
+    }
+
+    /* Pino circular com foto e pontinha inferior */
+    .photo-pin-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      transform-origin: bottom center;
+    }
+    .photo-pin-wrapper:hover {
+      transform: scale(1.18) translateY(-4px);
+      z-index: 999 !important;
+    }
+    .photo-pin-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 8px 18px -3px rgba(15, 23, 42, 0.35), 0 4px 6px -2px rgba(15, 23, 42, 0.2);
+      overflow: hidden;
+      background-color: #e2e8f0;
+      position: relative;
+    }
+    .photo-pin-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-pin-pointer {
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 9px solid #ffffff;
+      margin-top: -2px;
+      filter: drop-shadow(0 3px 2px rgba(15, 23, 42, 0.25));
+    }
+    .photo-pin-label {
+      margin-top: 3px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(4px);
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    /* Barra de rolagem discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== 1. CABEÇALHO COMPACTO ==================== -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Título e Ícone -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            Minhas Viagens 2026
+          </h1>
+          <p class="text-xs text-slate-500">Partindo de Araraquara, SP &bull; Clique nas fotinhas no mapa</p>
+        </div>
+      </div>
+
+      <!-- Botões de Ação -->
+      <div class="flex items-center gap-2.5">
+        <!-- Input oculto para upload de Minha Foto padrão -->
+        <input type="file" id="defaultAvatarInput" accept="image/*" class="hidden" onchange="handleDefaultAvatarUpload(event)" />
+        
+        <button
+          onclick="document.getElementById('defaultAvatarInput').click()"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 transition-all"
+          title="Subir uma foto sua para usar como padrão nos pinos"
+        >
+          <img id="headerAvatarPreview" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt="Minha Foto" onerror="this.src=getFallbackAvatar('EU','#4f46e5')" class="w-5 h-5 rounded-full object-cover ring-1 ring-indigo-500/40" />
+          <span>Minha Foto</span>
+        </button>
+
+        <button
+          onclick="openTripModal()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Nova Viagem</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- ==================== 2. 4 CARDS NO TOPO ==================== -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      
+      <!-- Card 1: Lugares Visitados -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500">Lugares Visitados</p>
+          <p id="statPlaces" class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Total de Dias Viajando -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500">Total de Dias Viajando</p>
+          <p id="statDays" class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">0 dias</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Distância Percorrida -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500">Distância Percorrida (ida/volta)</p>
+          <p id="statKm" class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">0 km</p>
+        </div>
+      </div>
+
+      <!-- Card 4: Destino Favorito / Nota Média -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500">Destino Favorito &bull; Média</p>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <p id="statAvg" class="text-2xl font-extrabold text-slate-900 leading-tight">0.0 ★</p>
+            <span id="statFavorite" class="text-xs font-semibold text-indigo-600 truncate">—</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 3. MAPA INTERATIVO EM LARGURA TOTAL ==================== -->
+    <section class="relative flex-1 w-full min-h-[540px] lg:min-h-[calc(100vh-225px)] bg-white rounded-3xl border border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
+      
+      <!-- Container do Mapa Leaflet -->
+      <div id="map" class="w-full h-full min-h-[540px] lg:min-h-[calc(100vh-225px)]"></div>
+
+      <!-- Filtro Flutuante de Categorias (Canto Superior Esquerdo, deslocado dos botões de zoom) -->
+      <div class="absolute top-4 left-14 right-4 sm:right-auto z-[400] flex flex-wrap items-center gap-1.5 bg-white/92 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200/90 shadow-lg max-w-full">
+        <div id="categoryFilterBar" class="flex flex-wrap items-center gap-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Controles Flutuantes (Canto Inferior Direito: Rotas + Enquadrar) -->
+      <div class="absolute bottom-5 right-4 z-[400] flex items-center gap-2">
+        <button
+          id="btnToggleRoutes"
+          onclick="toggleRoutes()"
+          class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/95 backdrop-blur border border-slate-200 text-indigo-700 shadow-lg hover:bg-indigo-50 transition-all"
+        >
+          <span id="routeDot" class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+          <span>Rotas de Araraquara</span>
+        </button>
+
+        <button
+          onclick="fitMapToTrips()"
+          class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/95 backdrop-blur border border-slate-200 text-slate-700 shadow-lg hover:bg-slate-50 transition-all"
+          title="Centralizar todos os lugares no mapa"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+          </svg>
+          <span class="hidden sm:inline">Ver Todos</span>
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: DETALHES DA VIAGEM ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div id="detailModalCard" class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 animate-fade">
+      <!-- Preenchido via JS -->
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: + NOVA VIAGEM / EDITAR ==================== -->
+  <div id="tripModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      
+      <!-- Header do Modal -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h2 id="tripModalTitle" class="text-lg font-bold text-slate-900">Nova Viagem</h2>
+          <p class="text-xs text-slate-500">Adicione um destino e sua foto para aparecer no mapa.</p>
+        </div>
+        <button onclick="closeTripModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulário -->
+      <form id="tripForm" onsubmit="handleSaveTrip(event)" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="editTripId" />
+
+        <!-- Upload de Foto Real com Preview Circular -->
+        <div class="flex items-center gap-4 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+          <div class="relative shrink-0">
+            <img id="formPhotoPreview" src="" alt="Preview" class="w-16 h-16 rounded-full object-cover border-[3px] border-white shadow-md ring-2 ring-indigo-500" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-800">Sua fotinha neste lugar</p>
+            <p class="text-[11px] text-slate-500 mb-2">Suba uma foto do computador ou use sua foto padrão.</p>
+            <div class="flex flex-wrap gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                </svg>
+                Escolher Foto
+                <input type="file" id="tripPhotoInput" accept="image/*" class="hidden" onchange="handleTripPhotoUpload(event)" />
+              </label>
+              <button type="button" onclick="useDefaultAvatarInForm()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">
+                Usar Minha Foto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Título -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título da Viagem *</label>
+          <input id="inputTitle" type="text" required placeholder="Ex: Fim de semana na praia" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <!-- Cidade com Autocomplete -->
+        <div class="relative">
+          <label class="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+            <span>Cidade / Destino *</span>
+            <span id="coordsOkBadge" class="text-[11px] font-medium text-emerald-600 hidden">Localização encontrada ✓</span>
+          </label>
+          <input
+            id="inputCitySearch"
+            type="text"
+            required
+            autocomplete="off"
+            placeholder="Digite ex: Rio de Janeiro, Gramado, Brotas, Ilhabela..."
+            oninput="handleCityAutocomplete(this.value)"
+            onfocus="handleCityAutocomplete(this.value)"
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+          <div id="cityDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-44 overflow-y-auto divide-y divide-slate-100"></div>
+          <input type="hidden" id="inputCityName" />
+          <input type="hidden" id="inputStateCode" />
+          <input type="hidden" id="inputLat" />
+          <input type="hidden" id="inputLng" />
+        </div>
+
+        <!-- Datas -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Data Início *</label>
+            <input id="inputStartDate" type="date" required value="2026-11-15" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Data Fim *</label>
+            <input id="inputEndDate" type="date" required value="2026-11-17" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Categoria e Estrelas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+            <select id="inputCategory" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="Praia">Praia</option>
+              <option value="Lazer">Lazer</option>
+              <option value="Férias">Férias</option>
+              <option value="Show/Evento">Show/Evento</option>
+              <option value="Bate e Volta">Bate e Volta</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Avaliação</label>
+            <div id="starPicker" class="flex items-center gap-1 py-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Relato -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Relato da Viagem</label>
+          <textarea id="inputNotes" rows="3" placeholder="Conte como foi esse passeio..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"></textarea>
+        </div>
+
+        <!-- Botões -->
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeTripModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-indigo-600/25 transition-all">
+            Salvar no Mapa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST DE NOTIFICAÇÃO ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ==================== CONFIGURAÇÕES ====================
+    const HOME_CITY = {
+      name: 'Araraquara',
+      state: 'SP',
+      lat: -21.7946,
+      lng: -48.1766
+    };
+
+    const CATEGORIES = ['Todos', 'Praia', 'Bate e Volta', 'Lazer', 'Férias', 'Show/Evento'];
+
+    const CATEGORY_STYLE = {
+      'Praia':        { ring: '#06b6d4', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200', dot: 'bg-cyan-500' },
+      'Lazer':        { ring: '#10b981', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+      'Férias':       { ring: '#f59e0b', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+      'Show/Evento':  { ring: '#a855f7', badge: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500' },
+      'Bate e Volta': { ring: '#f43f5e', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' }
+    };
+
+    // ~18 cidades populares no Brasil para autocomplete rápido
+    const POPULAR_CITIES = [
+      { city: 'Rio de Janeiro', state: 'RJ', lat: -22.9068, lng: -43.1729 },
+      { city: 'Florianópolis', state: 'SC', lat: -27.5954, lng: -48.5480 },
+      { city: 'Gramado', state: 'RS', lat: -29.3746, lng: -50.8764 },
+      { city: 'Ilhabela', state: 'SP', lat: -23.7785, lng: -45.3581 },
+      { city: 'São Paulo', state: 'SP', lat: -23.5505, lng: -46.6333 },
+      { city: 'Brotas', state: 'SP', lat: -22.2839, lng: -48.1264 },
+      { city: 'Capitólio', state: 'MG', lat: -20.6147, lng: -46.0497 },
+      { city: 'Salvador', state: 'BA', lat: -12.9714, lng: -38.5014 },
+      { city: 'Ubatuba', state: 'SP', lat: -23.4339, lng: -45.0839 },
+      { city: 'Olímpia', state: 'SP', lat: -20.7372, lng: -48.9147 },
+      { city: 'Campos do Jordão', state: 'SP', lat: -22.7394, lng: -45.5913 },
+      { city: 'Ribeirão Preto', state: 'SP', lat: -21.1704, lng: -47.8103 },
+      { city: 'São Carlos', state: 'SP', lat: -22.0087, lng: -47.8909 },
+      { city: 'Holambra', state: 'SP', lat: -22.6331, lng: -47.0542 },
+      { city: 'Poços de Caldas', state: 'MG', lat: -21.7878, lng: -46.5614 },
+      { city: 'Curitiba', state: 'PR', lat: -25.4284, lng: -49.2733 },
+      { city: 'Foz do Iguaçu', state: 'PR', lat: -25.5163, lng: -54.5854 },
+      { city: 'Maceió', state: 'AL', lat: -9.6498, lng: -35.7089 }
+    ];
+
+    // Gera avatar SVG colorido como fallback caso alguma imagem externa falhe
+    function getFallbackAvatar(initials = 'VI', bgHex = '#4f46e5') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="${bgHex}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="42" font-weight="700">${initials}</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // ==================== ESTADO DA APLICAÇÃO ====================
+    let defaultUserPhoto = 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&q=80';
+    let activeCategory = 'Todos';
+    let showRoutes = true;
+    let formRating = 5;
+    let formPhotoData = defaultUserPhoto;
+
+    let map = null;
+    let markersLayer = null;
+    let routesLayer = null;
+
+    // 5 viagens pré-populadas saindo de Araraquara-SP
+    let trips = [
+      {
+        id: 1,
+        title: 'Sol e Mar no Litoral Norte',
+        city: 'Ubatuba',
+        state: 'SP',
+        startDate: '2026-01-16',
+        endDate: '2026-01-21',
+        category: 'Praia',
+        rating: 5,
+        lat: -23.4339,
+        lng: -45.0839,
+        photo: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80',
+        notes: 'Dias perfeitos na Praia do Félix e passeio de escuna até a Ilha Anchieta. Água cristalina e muito sol!'
+      },
+      {
+        id: 2,
+        title: 'Thermas dos Laranjais',
+        city: 'Olímpia',
+        state: 'SP',
+        startDate: '2026-03-14',
+        endDate: '2026-03-15',
+        category: 'Lazer',
+        rating: 4,
+        lat: -20.7372,
+        lng: -48.9147,
+        photo: 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=400&q=80',
+        notes: 'Fim de semana super divertido nas águas quentes do parque aquático e descanso no resort.'
+      },
+      {
+        id: 3,
+        title: 'Inverno na Mantiqueira',
+        city: 'Campos do Jordão',
+        state: 'SP',
+        startDate: '2026-07-10',
+        endDate: '2026-07-13',
+        category: 'Férias',
+        rating: 5,
+        lat: -22.7394,
+        lng: -45.5913,
+        photo: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=400&q=80',
+        notes: 'Frio delicioso de julho, fondue em Capivari, teleférico no Morro do Elefante e fotos incríveis no Amantikir.'
+      },
+      {
+        id: 4,
+        title: 'Festival de Música ao Vivo',
+        city: 'Ribeirão Preto',
+        state: 'SP',
+        startDate: '2026-05-09',
+        endDate: '2026-05-09',
+        category: 'Show/Evento',
+        rating: 4,
+        lat: -21.1704,
+        lng: -47.8103,
+        photo: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=400&q=80',
+        notes: 'Noite animada de show com amigos e jantar especial em uma cervejaria artesanal da cidade.'
+      },
+      {
+        id: 5,
+        title: 'Café da Tarde e Parque',
+        city: 'São Carlos',
+        state: 'SP',
+        startDate: '2026-09-20',
+        endDate: '2026-09-20',
+        category: 'Bate e Volta',
+        rating: 4,
+        lat: -22.0087,
+        lng: -47.8909,
+        photo: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=80',
+        notes: 'Bate e volta rapidinho no domingo para passear no Parque Ecológico e tomar um café especial.'
+      }
+    ];
+
+    // ==================== CÁLCULOS E UTILITÁRIOS ====================
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c * 1.2); // Fator 1.2 para aproximar estrada
+    }
+
+    function countDays(startStr, endStr) {
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      return Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1);
+    }
+
+    function formatDates(startStr, endStr) {
+      const opts = { day: '2-digit', month: 'short' };
+      const s = new Date(startStr + 'T00:00:00').toLocaleDateString('pt-BR', opts);
+      const e = new Date(endStr + 'T00:00:00').toLocaleDateString('pt-BR', opts);
+      return startStr === endStr ? s : `${s} – ${e}`;
+    }
+
+    function renderStars(rating, size = 'w-4 h-4') {
+      let html = '<div class="inline-flex items-center gap-0.5">';
+      for (let i = 1; i <= 5; i++) {
+        const cls = i <= rating ? 'text-amber-400 fill-current' : 'text-slate-200 fill-current';
+        html += `<svg class="${size} ${cls}" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'danger' ? 'bg-rose-600' : 'bg-slate-900';
+      el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'danger' ? 'bg-white' : 'bg-emerald-400'}"></span><span>${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // ==================== ATUALIZAÇÃO DOS 4 CARDS ====================
+    function updateTopCards() {
+      const totalPlaces = trips.length;
+      const totalDays = trips.reduce((sum, t) => sum + countDays(t.startDate, t.endDate), 0);
+      const totalKm = trips.reduce((sum, t) => sum + haversineKm(HOME_CITY.lat, HOME_CITY.lng, t.lat, t.lng) * 2, 0);
+      const avg = totalPlaces > 0 ? (trips.reduce((sum, t) => sum + t.rating, 0) / totalPlaces).toFixed(1) : '0.0';
+
+      let favoriteName = '—';
+      if (totalPlaces > 0) {
+        const sorted = [...trips].sort((a, b) => b.rating - a.rating);
+        favoriteName = sorted[0].city;
+      }
+
+      document.getElementById('statPlaces').textContent = totalPlaces;
+      document.getElementById('statDays').textContent = `${totalDays} ${totalDays === 1 ? 'dia' : 'dias'}`;
+      document.getElementById('statKm').textContent = `${totalKm.toLocaleString('pt-BR')} km`;
+      document.getElementById('statAvg').textContent = `${avg} ★`;
+      document.getElementById('statFavorite').textContent = favoriteName;
+    }
+
+    // ==================== FILTROS FLUTUANTES ====================
+    function renderCategoryFilters() {
+      const container = document.getElementById('categoryFilterBar');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === activeCategory;
+        const style = CATEGORY_STYLE[cat];
+        const dotHtml = style ? `<span class="w-2 h-2 rounded-full ${active ? 'bg-white' : style.dot}"></span>` : '';
+        const classes = active
+          ? 'bg-indigo-600 text-white shadow-sm'
+          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+        return `
+          <button onclick="setCategoryFilter('${cat}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${classes}">
+            ${dotHtml}
+            <span>${cat}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      renderCategoryFilters();
+      renderMapContent();
+    }
+
+    // ==================== MAPA LEAFLET + PINOS CIRCULARES COM FOTO ====================
+    function initMap() {
+      map = L.map('map', { zoomControl: true }).setView([HOME_CITY.lat, HOME_CITY.lng], 7);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      routesLayer = L.layerGroup().addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+
+      renderMapContent();
+      setTimeout(() => fitMapToTrips(), 250);
+    }
+
+    function renderMapContent() {
+      if (!map) return;
+      markersLayer.clearLayers();
+      routesLayer.clearLayers();
+
+      // Pino discreto de Casa (Araraquara - SP)
+      const homeIcon = L.divIcon({
+        className: 'home-pin',
+        html: `
+          <div class="flex flex-col items-center">
+            <div class="w-8 h-8 rounded-full bg-slate-900 text-white border-[2.5px] border-white shadow-lg flex items-center justify-center text-sm" title="Casa: Araraquara, SP">
+              🏠
+            </div>
+            <span class="mt-0.5 px-2 py-0.5 rounded-full bg-slate-900/90 text-white text-[9px] font-bold shadow">Casa</span>
+          </div>
+        `,
+        iconSize: [36, 46],
+        iconAnchor: [18, 22]
+      });
+      L.marker([HOME_CITY.lat, HOME_CITY.lng], { icon: homeIcon, zIndexOffset: -50 }).addTo(markersLayer);
+
+      const visibleTrips = activeCategory === 'Todos'
+        ? trips
+        : trips.filter(t => t.category === activeCategory);
+
+      visibleTrips.forEach(trip => {
+        const style = CATEGORY_STYLE[trip.category] || CATEGORY_STYLE['Lazer'];
+        const initials = trip.city.slice(0, 2).toUpperCase();
+        const fallbackUrl = getFallbackAvatar(initials, style.ring);
+
+        // Linha tracejada de rota saindo de Araraquara
+        if (showRoutes) {
+          L.polyline([[HOME_CITY.lat, HOME_CITY.lng], [trip.lat, trip.lng]], {
+            color: style.ring,
+            weight: 2.5,
+            opacity: 0.65,
+            dashArray: '6, 8'
+          }).addTo(routesLayer);
+        }
+
+        // Pino customizado com FOTO CIRCULAR (52x52) + anel colorido + pontinha
+        const photoIcon = L.divIcon({
+          className: 'custom-photo-pin',
+          html: `
+            <div class="photo-pin-wrapper" title="${trip.title} (${trip.city})">
+              <div class="photo-pin-circle" style="box-shadow: 0 0 0 3px ${style.ring}, 0 10px 18px -4px rgba(15,23,42,0.4);">
+                <img src="${trip.photo}" alt="${trip.city}" onerror="this.onerror=null;this.src='${fallbackUrl}';" />
+              </div>
+              <div class="photo-pin-pointer" style="border-top-color: ${style.ring};"></div>
+              <div class="photo-pin-label">${trip.city}</div>
+            </div>
+          `,
+          iconSize: [72, 82],
+          iconAnchor: [36, 62]
+        });
+
+        const marker = L.marker([trip.lat, trip.lng], { icon: photoIcon }).addTo(markersLayer);
+        marker.on('click', () => openDetailModal(trip.id));
+      });
+    }
+
+    function toggleRoutes() {
+      showRoutes = !showRoutes;
+      const dot = document.getElementById('routeDot');
+      const btn = document.getElementById('btnToggleRoutes');
+      if (showRoutes) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600';
+        btn.classList.add('text-indigo-700');
+        btn.classList.remove('text-slate-500');
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300';
+        btn.classList.remove('text-indigo-700');
+        btn.classList.add('text-slate-500');
+      }
+      renderMapContent();
+    }
+
+    function fitMapToTrips() {
+      if (!map) return;
+      const visibleTrips = activeCategory === 'Todos'
+        ? trips
+        : trips.filter(t => t.category === activeCategory);
+      const coords = [[HOME_CITY.lat, HOME_CITY.lng], ...visibleTrips.map(t => [t.lat, t.lng])];
+      if (coords.length > 1) {
+        map.fitBounds(coords, { padding: [65, 65], maxZoom: 10 });
+      } else {
+        map.setView([HOME_CITY.lat, HOME_CITY.lng], 7);
+      }
+    }
+
+    // ==================== UPLOAD DE "MINHA FOTO" PADRÃO ====================
+    function handleDefaultAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        defaultUserPhoto = e.target.result;
+        document.getElementById('headerAvatarPreview').src = defaultUserPhoto;
+        showToast('Sua foto padrão foi atualizada!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== MODAL DE DETALHES AO CLICAR NA FOTINHA ====================
+    function openDetailModal(id) {
+      const trip = trips.find(t => t.id === id);
+      if (!trip) return;
+
+      const style = CATEGORY_STYLE[trip.category] || CATEGORY_STYLE['Lazer'];
+      const days = countDays(trip.startDate, trip.endDate);
+      const dist = haversineKm(HOME_CITY.lat, HOME_CITY.lng, trip.lat, trip.lng);
+      const fallback = getFallbackAvatar(trip.city.slice(0, 2).toUpperCase(), style.ring);
+
+      const card = document.getElementById('detailModalCard');
+      card.innerHTML = `
+        <div class="relative h-56 bg-slate-200 overflow-hidden">
+          <img src="${trip.photo}" alt="${trip.title}" onerror="this.onerror=null;this.src='${fallback}';" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent"></div>
+          
+          <button onclick="closeDetailModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 text-white flex items-center justify-center backdrop-blur-sm transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <div class="absolute bottom-4 left-5 right-5 text-white">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1.5 shadow-sm" style="background-color: ${style.ring};">
+              ${trip.category}
+            </span>
+            <h3 class="text-xl font-extrabold leading-tight drop-shadow">${trip.title}</h3>
+            <p class="text-xs text-white/90 font-medium mt-0.5">${trip.city}, ${trip.state}</p>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Datas</p>
+              <p class="text-xs font-bold text-slate-800 mt-0.5">${formatDates(trip.startDate, trip.endDate)}</p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Duração</p>
+              <p class="text-xs font-bold text-slate-800 mt-0.5">${days} ${days === 1 ? 'dia' : 'dias'}</p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Distância</p>
+              <p class="text-xs font-bold text-slate-800 mt-0.5">~${dist} km</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Avaliação</span>
+            <div class="flex items-center gap-2">
+              ${renderStars(trip.rating, 'w-4 h-4')}
+              <span class="text-sm font-bold text-slate-800">${trip.rating}.0</span>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 mb-1">Relato</p>
+            <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+              ${trip.notes || 'Sem relato cadastrado.'}
+            </p>
+          </div>
+
+          <div class="pt-2 flex items-center justify-between border-t border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <button onclick="openEditTrip(${trip.id})" class="px-3 py-2 rounded-xl text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors">
+                Editar
+              </button>
+              <button onclick="deleteTrip(${trip.id})" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                Excluir
+              </button>
+            </div>
+            <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors">
+              Fechar
+            </button>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deleteTrip(id) {
+      trips = trips.filter(t => t.id !== id);
+      closeDetailModal();
+      updateTopCards();
+      renderMapContent();
+      showToast('Viagem removida do mapa.', 'danger');
+    }
+
+    // ==================== MODAL + NOVA VIAGEM / EDITAR ====================
+    function openTripModal(tripToEdit = null) {
+      document.getElementById('tripForm').reset();
+      document.getElementById('cityDropdown').classList.add('hidden');
+
+      if (tripToEdit) {
+        document.getElementById('tripModalTitle').textContent = 'Editar Viagem';
+        document.getElementById('editTripId').value = tripToEdit.id;
+        document.getElementById('inputTitle').value = tripToEdit.title;
+        document.getElementById('inputCitySearch').value = `${tripToEdit.city}, ${tripToEdit.state}`;
+        document.getElementById('inputCityName').value = tripToEdit.city;
+        document.getElementById('inputStateCode').value = tripToEdit.state;
+        document.getElementById('inputLat').value = tripToEdit.lat;
+        document.getElementById('inputLng').value = tripToEdit.lng;
+        document.getElementById('inputStartDate').value = tripToEdit.startDate;
+        document.getElementById('inputEndDate').value = tripToEdit.endDate;
+        document.getElementById('inputCategory').value = tripToEdit.category;
+        document.getElementById('inputNotes').value = tripToEdit.notes || '';
+        document.getElementById('coordsOkBadge').classList.remove('hidden');
+        formRating = tripToEdit.rating;
+        formPhotoData = tripToEdit.photo;
+      } else {
+        document.getElementById('tripModalTitle').textContent = 'Nova Viagem';
+        document.getElementById('editTripId').value = '';
+        document.getElementById('inputLat').value = '';
+        document.getElementById('inputLng').value = '';
+        document.getElementById('coordsOkBadge').classList.add('hidden');
+        formRating = 5;
+        formPhotoData = defaultUserPhoto;
+      }
+
+      document.getElementById('formPhotoPreview').src = formPhotoData;
+      renderStarPicker();
+
+      const modal = document.getElementById('tripModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditTrip(id) {
+      const trip = trips.find(t => t.id === id);
+      if (!trip) return;
+      closeDetailModal();
+      openTripModal(trip);
+    }
+
+    function closeTripModal() {
+      const modal = document.getElementById('tripModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderStarPicker() {
+      const container = document.getElementById('starPicker');
+      container.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="setFormRating(${n})" class="p-1 rounded-lg hover:bg-amber-50 transition-transform active:scale-90">
+          <svg class="w-6 h-6 ${n <= formRating ? 'text-amber-400 fill-current' : 'text-slate-300 fill-current'}" viewBox="0 0 24 24">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+        </button>
+      `).join('');
+    }
+
+    function setFormRating(n) {
+      formRating = n;
+      renderStarPicker();
+    }
+
+    // Upload de foto real da viagem via FileReader
+    function handleTripPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        formPhotoData = e.target.result;
+        document.getElementById('formPhotoPreview').src = formPhotoData;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function useDefaultAvatarInForm() {
+      formPhotoData = defaultUserPhoto;
+      document.getElementById('formPhotoPreview').src = formPhotoData;
+    }
+
+    // Autocomplete de cidades brasileiras
+    function handleCityAutocomplete(query) {
+      const dropdown = document.getElementById('cityDropdown');
+      const term = query.trim().toLowerCase();
+      const matches = POPULAR_CITIES.filter(c =>
+        c.city.toLowerCase().includes(term) || c.state.toLowerCase().includes(term)
+      ).slice(0, 6);
+
+      if (matches.length === 0) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(c => `
+        <button type="button" onclick="pickCity('${c.city}', '${c.state}', ${c.lat}, ${c.lng})" class="w-full text-left px-3.5 py-2.5 text-sm hover:bg-indigo-50 flex items-center justify-between transition-colors">
+          <span class="font-medium text-slate-800">${c.city}, <span class="text-slate-500">${c.state}</span></span>
+          <span class="text-[11px] text-slate-400">Brasil</span>
+        </button>
+      `).join('');
+      dropdown.classList.remove('hidden');
+    }
+
+    function pickCity(city, state, lat, lng) {
+      document.getElementById('inputCitySearch').value = `${city}, ${state}`;
+      document.getElementById('inputCityName').value = city;
+      document.getElementById('inputStateCode').value = state;
+      document.getElementById('inputLat').value = lat;
+      document.getElementById('inputLng').value = lng;
+      document.getElementById('coordsOkBadge').classList.remove('hidden');
+      document.getElementById('cityDropdown').classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('cityDropdown');
+      const inp = document.getElementById('inputCitySearch');
+      if (dd && inp && !dd.contains(e.target) && e.target !== inp) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    function handleSaveTrip(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editTripId').value;
+      const title = document.getElementById('inputTitle').value.trim();
+      const rawCity = document.getElementById('inputCitySearch').value.trim();
+      let city = document.getElementById('inputCityName').value;
+      let state = document.getElementById('inputStateCode').value;
+      let lat = parseFloat(document.getElementById('inputLat').value);
+      let lng = parseFloat(document.getElementById('inputLng').value);
+
+      if (isNaN(lat) || isNaN(lng)) {
+        const parts = rawCity.split(',');
+        city = parts[0].trim();
+        state = parts[1] ? parts[1].trim().toUpperCase().slice(0, 2) : 'BR';
+        lat = -22.0 + (Math.random() * 2 - 1);
+        lng = -47.5 + (Math.random() * 2 - 1);
+      }
+
+      const startDate = document.getElementById('inputStartDate').value;
+      const endDate = document.getElementById('inputEndDate').value < startDate
+        ? startDate
+        : document.getElementById('inputEndDate').value;
+
+      const tripData = {
+        id: editId ? Number(editId) : Date.now(),
+        title,
+        city,
+        state,
+        startDate,
+        endDate,
+        category: document.getElementById('inputCategory').value,
+        rating: formRating,
+        lat,
+        lng,
+        photo: formPhotoData,
+        notes: document.getElementById('inputNotes').value.trim()
+      };
+
+      if (editId) {
+        trips = trips.map(t => t.id === tripData.id ? tripData : t);
+        showToast(`Viagem "${title}" atualizada!`);
+      } else {
+        trips.push(tripData);
+        showToast(`"${title}" adicionada ao mapa!`);
+      }
+
+      closeTripModal();
+      updateTopCards();
+      renderMapContent();
+      map.flyTo([tripData.lat, tripData.lng], 8, { duration: 0.9 });
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTopCards();
+      renderCategoryFilters();
+      initMap();
+    });
+  </script>
+</body>
+</html>

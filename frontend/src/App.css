@@ -1,0 +1,99 @@
+.pagina {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabeçalho editorial centralizado inspirado no 1º mockup (Diário de Viagem) */
+.cabecalho {
+  padding-block-start: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+  padding-block-end: 0.75rem;
+}
+
+.cabecalho-conteudo {
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .cabecalho-conteudo {
+    padding-inline: 1.5rem;
+  }
+}
+
+.cabecalho-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.375rem 1rem;
+  border-radius: 9999px;
+  background-color: var(--cor-rosa-suave);
+  border: 1px solid var(--cor-rosa-borda);
+  color: var(--cor-rosa-escuro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+.cabecalho-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(2rem, 1.35rem + 2.4vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--cor-rosa-escuro);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.cabecalho-ano {
+  color: var(--cor-rosa-claro);
+}
+
+.cabecalho-subtitulo {
+  max-inline-size: 58ch;
+  font-size: clamp(0.9375rem, 0.875rem + 0.25vw, 1.0625rem);
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Área principal */
+.conteudo-principal {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding: 1rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+}
+
+@media (min-width: 640px) {
+  .conteudo-principal {
+    padding: 1.25rem 1.5rem 2.5rem;
+  }
+}
+
+/* Estados de carregamento e erro */
+.estado-caixa {
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 1.125rem;
+  padding: 1.5rem;
+  box-shadow: var(--sombra-card);
+  color: var(--cor-texto-secundario);
+}
+
+.estado-caixa--erro {
+  background-color: var(--cor-erro-suave);
+  border-color: rgba(220, 38, 38, 0.25);
+  color: var(--cor-erro);
+}

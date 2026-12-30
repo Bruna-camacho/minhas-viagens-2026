@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluxos — Minhas Viagens 2026</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Bloco clicável do fluxograma */
+    .flow-node {
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .flow-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Estado selecionado / ativo na simulação */
+    .flow-node.node-active {
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.45), 0 12px 24px -6px rgba(79, 70, 229, 0.25);
+      z-index: 10;
+    }
+
+    /* Animação de pulso suave para o passo atual na simulação */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+    .sim-pulse {
+      animation: pulseRing 1.2s infinite;
+    }
+
+    /* Estilo de código inline */
+    .code-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== CABEÇALHO ==================== -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 code-tag">
+              docs/fluxos.html
+            </span>
+            <span class="text-xs font-medium text-slate-400">Guia para Dev Iniciante</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Fluxos do Sistema — <span class="text-indigo-600">Minhas Viagens 2026</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Guia visual para entender a arquitetura, o passo a passo e as integrações (C# .NET + React + Google Maps)
+          </p>
+        </div>
+
+        <!-- Legenda rápida de cores por tecnologia -->
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span> React
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+            <span class="w-2 h-2 rounded-full bg-violet-600"></span> C# .NET
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> EF Core / SQLite
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Google Maps
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200">
+            <span class="w-2 h-2 rounded-full bg-pink-500"></span> Deploy / Segurança
+          </span>
+        </div>
+      </div>
+
+      <!-- Navegação por 3 Abas -->
+      <nav class="mt-4 flex flex-wrap gap-2" aria-label="Abas de Fluxogramas">
+        <button onclick="switchTab('arquitetura')" id="tab-btn-arquitetura" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+          1. Fluxo da Arquitetura
+        </button>
+        <button onclick="switchTab('processo')" id="tab-btn-processo" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+          2. Fluxo do Processo
+        </button>
+        <button onclick="switchTab('integracao')" id="tab-btn-integracao" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+          3. Fluxo de Integração
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CORPO PRINCIPAL (FLUXOGRAMA + RAIO-X) ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- COLUNA ESQUERDA: ÁREA DOS FLUXOGRAMAS (8 colunas no desktop) -->
+    <div class="lg:col-span-8 space-y-6">
+
+      <!-- ================================================================== -->
+      <!-- ABA 1: FLUXO DA ARQUITETURA                                        -->
+      <!-- ================================================================== -->
+      <section id="tab-arquitetura" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">1. Fluxo da Arquitetura em Camadas</h2>
+            <p class="text-xs text-slate-500">Clique em qualquer bloco abaixo para abrir o Raio-X técnico ao lado.</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+            Somente Leitura (GET)
+          </span>
+        </div>
+
+        <!-- DIAGRAMA DE ARQUITETURA -->
+        <div class="flex flex-col items-center gap-2">
+
+          <!-- BLOCO 1: FRONT-END (REACT + VITE) -->
+          <div onclick="selectNode('react-app', this)" data-node="react-app" class="flow-node w-full rounded-2xl border-2 border-sky-400 bg-sky-50/60 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-sky-600 text-white">Front-end</span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">React + Vite</h3>
+              </div>
+              <span class="text-[11px] code-tag text-sky-700 font-semibold">frontend/src/</span>
+            </div>
+
+            <!-- Sub-blocos do React -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div onclick="event.stopPropagation(); selectNode('api-js', this)" data-node="api-js" class="flow-node bg-white rounded-xl border border-sky-200 p-2.5 text-center hover:border-sky-500">
+                <p class="text-xs font-bold text-sky-700 code-tag">api.js</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Chamadas HTTP</p>
+              </div>
+              <div onclick="event.stopPropagation(); selectNode('resumo-cards', this)" data-node="resumo-cards" class="flow-node bg-white rounded-xl border border-sky-200 p-2.5 text-center hover:border-sky-500">
+                <p class="text-xs font-bold text-sky-700 code-tag">ResumoCards.jsx</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">4 Cards no topo</p>
+              </div>
+              <div onclick="event.stopPropagation(); selectNode('mapa-viagens', this)" data-node="mapa-viagens" class="flow-node bg-white rounded-xl border border-sky-200 p-2.5 text-center hover:border-sky-500">
+                <p class="text-xs font-bold text-sky-700 code-tag">MapaViagens.jsx</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Mapa + Pinos Foto</p>
+              </div>
+              <div onclick="event.stopPropagation(); selectNode('modal-viagem', this)" data-node="modal-viagem" class="flow-node bg-white rounded-xl border border-sky-200 p-2.5 text-center hover:border-sky-500">
+                <p class="text-xs font-bold text-sky-700 code-tag">ModalViagem.jsx</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Detalhes da viagem</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- BIFURCAÇÃO DE SETAS SAINDO DO REACT -->
+          <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start my-1">
+
+            <!-- RAMO ESQUERDO (8 cols): SETA PARA BACK-END C# -->
+            <div class="md:col-span-8 flex flex-col items-center">
+              <!-- Seta dupla vertical com rótulo -->
+              <div class="flex flex-col items-center py-1">
+                <svg class="w-6 h-5 text-violet-600" viewBox="0 0 24 20" fill="none">
+                  <path d="M12 18V2M12 2L7 7M12 2L17 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 code-tag text-center">
+                  HTTP GET /api/retrospectiva (JSON) + CORS
+                </span>
+                <svg class="w-6 h-5 text-violet-600" viewBox="0 0 24 20" fill="none">
+                  <path d="M12 2V18M12 18L7 13M12 18L17 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- BLOCO 2: BACK-END (ASP.NET CORE WEB API) -->
+              <div onclick="selectNode('aspnet-api', this)" data-node="aspnet-api" class="flow-node w-full rounded-2xl border-2 border-violet-400 bg-violet-50/60 p-4">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-violet-600 text-white">Back-end</span>
+                    <h3 class="font-extrabold text-slate-900 text-sm">ASP.NET Core Web API (C#)</h3>
+                  </div>
+                  <span class="text-[11px] code-tag text-violet-700 font-semibold">backend/</span>
+                </div>
+
+                <!-- Cadeia interna do Back-end -->
+                <div class="flex flex-col items-center gap-1.5">
+                  <!-- Controller -->
+                  <div onclick="event.stopPropagation(); selectNode('controller', this)" data-node="controller" class="flow-node w-full bg-white rounded-xl border-2 border-violet-300 p-3 flex items-center justify-between">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase text-violet-600">Controller</span>
+                      <p class="text-xs font-extrabold text-slate-900 code-tag">RetrospectivaController.cs</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-violet-100 text-violet-700 font-bold code-tag">[HttpGet]</span>
+                  </div>
+
+                  <!-- Setas Ida (chama Service) e Volta (DTO -> JSON) -->
+                  <div class="w-full grid grid-cols-2 gap-2 items-center py-0.5">
+                    <div class="flex flex-col items-center">
+                      <span class="text-[10px] font-semibold text-violet-700">Chama regra</span>
+                      <svg class="w-5 h-5 text-violet-500" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div class="flex flex-col items-center">
+                      <svg class="w-5 h-5 text-pink-500" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 20V4M12 4L7 9M12 4L17 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span class="text-[10px] font-bold text-pink-600">Mapeamento para JSON</span>
+                    </div>
+                  </div>
+
+                  <!-- Linha Service + DTOs -->
+                  <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div onclick="event.stopPropagation(); selectNode('service', this)" data-node="service" class="flow-node bg-white rounded-xl border-2 border-violet-300 p-3">
+                      <span class="text-[10px] font-bold uppercase text-violet-600">Service (LINQ)</span>
+                      <p class="text-xs font-extrabold text-slate-900 code-tag">RetrospectivaService.cs</p>
+                      <p class="text-[10px] text-slate-500 mt-0.5">Calcula km, dias e destinos</p>
+                    </div>
+
+                    <div onclick="event.stopPropagation(); selectNode('dtos', this)" data-node="dtos" class="flow-node bg-pink-50/70 rounded-xl border-2 border-pink-300 p-3">
+                      <span class="text-[10px] font-bold uppercase text-pink-600">DTOs (Saída)</span>
+                      <p class="text-xs font-extrabold text-slate-900 code-tag">ViagemDto &amp; ResumoDto</p>
+                      <p class="text-[10px] text-slate-500 mt-0.5">Formato limpo para a API</p>
+                    </div>
+                  </div>
+
+                  <!-- Seta Service -> EF Core -->
+                  <div class="flex flex-col items-center py-0.5">
+                    <svg class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+
+                  <!-- Context / EF Core -->
+                  <div onclick="event.stopPropagation(); selectNode('ef-context', this)" data-node="ef-context" class="flow-node w-full bg-emerald-50/80 rounded-xl border-2 border-emerald-400 p-3 flex items-center justify-between">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase text-emerald-700">Context / ORM (EF Core)</span>
+                      <p class="text-xs font-extrabold text-slate-900 code-tag">AppDbContext.cs</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold code-tag">DbSet&lt;Viagem&gt;</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Seta EF Core -> SQLite -->
+              <div class="flex flex-col items-center py-1">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 code-tag">
+                  LINQ → SQL (SELECT)
+                </span>
+                <svg class="w-6 h-5 text-emerald-600" viewBox="0 0 24 20" fill="none">
+                  <path d="M12 2V18M12 18L7 13M12 18L17 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- BLOCO 3: BANCO SQLITE -->
+              <div onclick="selectNode('sqlite', this)" data-node="sqlite" class="flow-node w-full rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xs code-tag">
+                    .db
+                  </div>
+                  <div>
+                    <h3 class="font-extrabold text-slate-900 text-sm">Banco de Dados SQLite</h3>
+                    <p class="text-[11px] text-slate-600">Arquivo local populado pelo <code class="code-tag font-semibold text-emerald-700">DbInitializer.cs</code></p>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-1 rounded-md bg-white border border-emerald-200 text-emerald-700">Persistência</span>
+              </div>
+            </div>
+
+            <!-- RAMO DIREITO (4 cols): SETA PARA GOOGLE MAPS API -->
+            <div class="md:col-span-4 flex flex-col items-center">
+              <div class="flex flex-col items-center py-1">
+                <svg class="w-6 h-5 text-amber-500" viewBox="0 0 24 20" fill="none">
+                  <path d="M12 2V18M12 18L7 13M12 18L17 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 code-tag text-center">
+                  VITE_GOOGLE_MAPS_API_KEY
+                </span>
+                <svg class="w-6 h-5 text-amber-500" viewBox="0 0 24 20" fill="none">
+                  <path d="M12 2V18M12 18L7 13M12 18L17 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- BLOCO 4: GOOGLE MAPS API -->
+              <div onclick="selectNode('google-maps', this)" data-node="google-maps" class="flow-node w-full rounded-2xl border-2 border-amber-400 bg-amber-50/80 p-4">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500 text-white">API Externa</span>
+                <h3 class="font-extrabold text-slate-900 text-sm mt-2">Google Maps JavaScript API</h3>
+                <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                  Integrada via biblioteca <code class="code-tag font-semibold text-amber-800">@vis.gl/react-google-maps</code>.
+                </p>
+                <div class="mt-3 space-y-1.5">
+                  <div class="bg-white rounded-lg px-2.5 py-1.5 border border-amber-200 text-[11px] font-semibold text-slate-700 code-tag">
+                    &lt;APIProvider /&gt;
+                  </div>
+                  <div class="bg-white rounded-lg px-2.5 py-1.5 border border-amber-200 text-[11px] font-semibold text-slate-700 code-tag">
+                    &lt;Map /&gt;
+                  </div>
+                  <div class="bg-white rounded-lg px-2.5 py-1.5 border border-amber-200 text-[11px] font-semibold text-slate-700 code-tag">
+                    &lt;AdvancedMarker /&gt; (Fotos)
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ABA 2: FLUXO DO PROCESSO (COM SIMULAÇÃO ANIMADA)                   -->
+      <!-- ================================================================== -->
+      <section id="tab-processo" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">2. Fluxo do Processo (Passo a Passo)</h2>
+            <p class="text-xs text-slate-500">Da abertura do navegador até o clique na foto no mapa.</p>
+          </div>
+
+          <!-- Botão Simular Fluxo -->
+          <button id="btnSimulate" onclick="toggleSimulation()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 shadow-md shadow-indigo-600/25 active:scale-95 transition-all">
+            <span id="simIcon">▶</span>
+            <span id="simLabel">Simular Fluxo</span>
+          </button>
+        </div>
+
+        <!-- FLUXOGRAMA SEQUENCIAL -->
+        <div class="flex flex-col items-center max-w-2xl mx-auto">
+
+          <!-- Passo 1: Início -->
+          <div id="step-1" onclick="selectNode('proc-1', this)" data-node="proc-1" class="flow-node w-full rounded-full border-2 border-sky-400 bg-sky-50 px-5 py-3 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+            <div class="min-w-0">
+              <span class="text-[10px] font-extrabold uppercase text-sky-700">Início</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Usuário abre a página no navegador (React carrega)</p>
+            </div>
+          </div>
+
+          <!-- Seta 1 -> 2 -->
+          <div class="flex flex-col items-center py-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 code-tag">useEffect()</span>
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 2: api.js -->
+          <div id="step-2" onclick="selectNode('proc-2', this)" data-node="proc-2" class="flow-node w-full rounded-2xl border-2 border-sky-300 bg-white px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-sky-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-sky-600">api.js</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Front-end faz requisição <code class="code-tag bg-sky-50 px-1.5 py-0.5 rounded text-sky-700">HTTP GET /api/retrospectiva</code></p>
+            </div>
+          </div>
+
+          <!-- Seta 2 -> 3 -->
+          <div class="flex flex-col items-center py-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-100 text-pink-700 code-tag">CORS libera origem</span>
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 3: Controller -->
+          <div id="step-3" onclick="selectNode('proc-3', this)" data-node="proc-3" class="flow-node w-full rounded-2xl border-2 border-violet-300 bg-white px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-violet-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-violet-600">RetrospectivaController.cs</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Recebe a requisição HTTP e chama o Service</p>
+            </div>
+          </div>
+
+          <!-- Seta 3 -> 4 -->
+          <div class="flex flex-col items-center py-1">
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 4: Service pede ao EF Core -->
+          <div id="step-4" onclick="selectNode('proc-4', this)" data-node="proc-4" class="flow-node w-full rounded-2xl border-2 border-violet-300 bg-white px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-violet-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-violet-600">RetrospectivaService.cs → AppDbContext.cs</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Pede os dados das viagens ao Entity Framework Core</p>
+            </div>
+          </div>
+
+          <!-- Seta 4 -> 5 -->
+          <div class="flex flex-col items-center py-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 code-tag">SELECT * FROM Viagens</span>
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 5: SQLite -->
+          <div id="step-5" onclick="selectNode('proc-5', this)" data-node="proc-5" class="flow-node w-full rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-emerald-700">SQLite (.db)</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Retorna a lista de viagens salvas pelo <code class="code-tag text-emerald-800">DbInitializer</code></p>
+            </div>
+          </div>
+
+          <!-- Seta 5 -> 6 -->
+          <div class="flex flex-col items-center py-1">
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 6: Service + LINQ + DTOs -->
+          <div id="step-6" onclick="selectNode('proc-6', this)" data-node="proc-6" class="flow-node w-full rounded-2xl border-2 border-violet-400 bg-violet-50/70 px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-violet-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">6</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-violet-700">Service + LINQ + DTOs</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Calcula os 4 cards (viagens, dias únicos, km ida/volta de Araraquara via Haversine, destinos diferentes) e monta os DTOs</p>
+            </div>
+          </div>
+
+          <!-- Seta 6 -> 7 -->
+          <div class="flex flex-col items-center py-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 code-tag">HTTP 200 OK + JSON</span>
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 7: React renderiza -->
+          <div id="step-7" onclick="selectNode('proc-7', this)" data-node="proc-7" class="flow-node w-full rounded-2xl border-2 border-amber-400 bg-amber-50/70 px-5 py-3.5 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0">7</span>
+            <div>
+              <span class="text-[10px] font-bold code-tag text-amber-700">React + Google Maps</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Recebe o JSON, renderiza os 4 <code class="code-tag">ResumoCards</code> e carrega o mapa com <code class="code-tag">AdvancedMarker</code> (fotinhas)</p>
+            </div>
+          </div>
+
+          <!-- Seta 7 -> 8 -->
+          <div class="flex flex-col items-center py-1">
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <!-- Passo 8: DECISÃO -->
+          <div id="step-8" onclick="selectNode('proc-8', this)" data-node="proc-8" class="flow-node w-full sm:w-4/5 rounded-2xl border-2 border-dashed border-pink-400 bg-pink-50 px-5 py-3.5 text-center">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-pink-600 text-white mb-1">Decisão (Step 8)</span>
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">Usuário clicou em uma foto no mapa?</p>
+          </div>
+
+          <!-- Ramificações Sim / Não -->
+          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+            <!-- Ramo SIM -->
+            <div class="flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">Sim</span>
+              <svg class="w-5 h-5 text-emerald-500 my-1" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div id="step-9" onclick="selectNode('modal-viagem', this)" data-node="modal-viagem" class="flow-node w-full rounded-2xl border-2 border-emerald-400 bg-white p-3.5 text-center">
+                <p class="text-xs font-extrabold text-emerald-700 code-tag">ModalViagem.jsx</p>
+                <p class="text-[11px] text-slate-600 mt-1">Abre o modal com foto grande, datas, duração, distância e relato</p>
+              </div>
+            </div>
+
+            <!-- Ramo NÃO -->
+            <div class="flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700">Não</span>
+              <svg class="w-5 h-5 text-slate-400 my-1" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div onclick="selectNode('mapa-viagens', this)" data-node="mapa-viagens" class="flow-node w-full rounded-2xl border-2 border-slate-300 bg-slate-50 p-3.5 text-center">
+                <p class="text-xs font-extrabold text-slate-700">Navegação no Mapa</p>
+                <p class="text-[11px] text-slate-500 mt-1">Usuário continua dando zoom e explorando os pinos no mapa</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- ABA 3: FLUXO DE INTEGRAÇÃO + DEPLOY                                -->
+      <!-- ================================================================== -->
+      <section id="tab-integracao" class="hidden space-y-6">
+
+        <!-- SEÇÃO 1: INTEGRAÇÃO EM TEMPO DE EXECUÇÃO -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
+          <div class="mb-5 pb-3 border-b border-slate-100">
+            <h2 class="text-lg font-extrabold text-slate-900">3.1 Integrações em Tempo de Execução</h2>
+            <p class="text-xs text-slate-500">Como cada parte do sistema autentica e troca dados com a outra.</p>
+          </div>
+
+          <div class="space-y-4">
+
+            <!-- Integração A: React <-> API C# -->
+            <div onclick="selectNode('int-react-api', this)" data-node="int-react-api" class="flow-node rounded-2xl border-2 border-violet-200 bg-violet-50/40 p-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold text-violet-700">Integração A • Front-end &amp; Back-end</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-800 code-tag">REST / JSON</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                <div class="bg-white rounded-xl border border-sky-300 p-3 text-center">
+                  <p class="text-xs font-extrabold text-sky-700">React (Vite)</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">VITE_API_URL</p>
+                </div>
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-bold text-pink-700 bg-pink-100 px-2 py-0.5 rounded-full code-tag">CORS no Program.cs</span>
+                  <svg class="w-12 h-5 text-violet-500 my-0.5" viewBox="0 0 48 20" fill="none">
+                    <path d="M4 10H44M4 10L10 5M4 10L10 15M44 10L38 5M44 10L38 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="text-[10px] font-semibold text-slate-500 code-tag">HTTP GET → JSON</span>
+                </div>
+                <div class="bg-white rounded-xl border border-violet-300 p-3 text-center">
+                  <p class="text-xs font-extrabold text-violet-700">API C# (.NET)</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">/api/retrospectiva</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Integração B: React <-> Google Maps -->
+            <div onclick="selectNode('int-react-maps', this)" data-node="int-react-maps" class="flow-node rounded-2xl border-2 border-amber-200 bg-amber-50/40 p-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold text-amber-800">Integração B • Front-end &amp; Google Maps Platform</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 code-tag">API Key</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                <div class="bg-white rounded-xl border border-sky-300 p-3 text-center">
+                  <p class="text-xs font-extrabold text-sky-700">React (.env.local)</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">VITE_GOOGLE_MAPS_API_KEY</p>
+                </div>
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-bold text-pink-700 bg-pink-100 px-2 py-0.5 rounded-full">Trava HTTP Referrer</span>
+                  <svg class="w-12 h-5 text-amber-500 my-0.5" viewBox="0 0 48 20" fill="none">
+                    <path d="M4 10H44M4 10L10 5M4 10L10 15M44 10L38 5M44 10L38 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="text-[10px] font-semibold text-slate-500">Google Cloud Console</span>
+                </div>
+                <div class="bg-white rounded-xl border border-amber-300 p-3 text-center">
+                  <p class="text-xs font-extrabold text-amber-700">Google Maps API</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">Mapa + AdvancedMarker</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Integração C: C# EF Core <-> SQLite -->
+            <div onclick="selectNode('int-ef-sqlite', this)" data-node="int-ef-sqlite" class="flow-node rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold text-emerald-800">Integração C • Back-end (EF Core) &amp; SQLite</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 code-tag">ORM / Migrations</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                <div class="bg-white rounded-xl border border-violet-300 p-3 text-center">
+                  <p class="text-xs font-extrabold text-violet-700">AppDbContext (C#)</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">DbInitializer (Seed)</p>
+                </div>
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full code-tag">dotnet ef database update</span>
+                  <svg class="w-12 h-5 text-emerald-600 my-0.5" viewBox="0 0 48 20" fill="none">
+                    <path d="M4 10H44M4 10L10 5M4 10L10 15M44 10L38 5M44 10L38 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="text-[10px] font-semibold text-slate-500">SQL Automático</span>
+                </div>
+                <div class="bg-white rounded-xl border border-emerald-400 p-3 text-center">
+                  <p class="text-xs font-extrabold text-emerald-700">SQLite (.db)</p>
+                  <p class="text-[10px] code-tag text-slate-500 mt-0.5">Tabela Viagens</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- SEÇÃO 2: FLUXO DE DEPLOY -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
+          <div class="mb-5 pb-3 border-b border-slate-100">
+            <h2 class="text-lg font-extrabold text-slate-900">3.2 Fluxo de Deploy (Como vai para o ar de graça)</h2>
+            <p class="text-xs text-slate-500">Do seu computador até o link público no ar.</p>
+          </div>
+
+          <div class="flex flex-col items-center gap-2">
+            <!-- PC -> GitHub -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
+              <div onclick="selectNode('deploy-pc', this)" data-node="deploy-pc" class="flow-node sm:col-span-5 rounded-2xl border-2 border-slate-300 bg-slate-50 p-3.5 text-center">
+                <p class="text-xs font-extrabold text-slate-900">Seu PC (VS Code / Antigravity)</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Código local + testes</p>
+              </div>
+
+              <div class="sm:col-span-1 flex flex-col items-center">
+                <span class="text-[10px] font-bold text-pink-700 code-tag">git push</span>
+                <svg class="hidden sm:block w-6 h-5 text-pink-500" viewBox="0 0 24 20" fill="none"><path d="M2 10H22M22 10L16 5M22 10L16 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="sm:hidden w-5 h-5 text-pink-500" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+
+              <div onclick="selectNode('deploy-github', this)" data-node="deploy-github" class="flow-node sm:col-span-5 rounded-2xl border-2 border-pink-400 bg-pink-50/70 p-3.5 text-center">
+                <p class="text-xs font-extrabold text-slate-900">GitHub (Repositório)</p>
+                <p class="text-[10px] font-semibold text-pink-700 code-tag mt-0.5">Sem .env.local e sem .db</p>
+              </div>
+            </div>
+
+            <!-- Bifurcação GitHub -> Vercel e Render -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
+              <!-- Seta 1 -> Vercel -->
+              <div class="flex flex-col items-center">
+                <span class="text-[10px] font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">pasta frontend/</span>
+                <svg class="w-5 h-5 text-sky-500 my-1" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div onclick="selectNode('deploy-vercel', this)" data-node="deploy-vercel" class="flow-node w-full rounded-2xl border-2 border-sky-400 bg-sky-50/70 p-4 text-center">
+                  <span class="text-[10px] font-extrabold uppercase text-sky-700">Front-end React</span>
+                  <p class="text-sm font-extrabold text-slate-900 mt-0.5">Vercel (Gratuito)</p>
+                  <p class="text-[10px] code-tag text-sky-800 bg-white rounded-lg px-2 py-1 mt-2 border border-sky-200 break-all">
+                    https://minhas-viagens-2026.vercel.app
+                  </p>
+                </div>
+              </div>
+
+              <!-- Seta 2 -> Render -->
+              <div class="flex flex-col items-center">
+                <span class="text-[10px] font-bold text-violet-700 bg-violet-100 px-2 py-0.5 rounded-full">pasta backend/ (Dockerfile)</span>
+                <svg class="w-5 h-5 text-violet-500 my-1" viewBox="0 0 24 24" fill="none"><path d="M12 4V20M12 20L7 15M12 20L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div onclick="selectNode('deploy-render', this)" data-node="deploy-render" class="flow-node w-full rounded-2xl border-2 border-violet-400 bg-violet-50/70 p-4 text-center">
+                  <span class="text-[10px] font-extrabold uppercase text-violet-700">Back-end C# API</span>
+                  <p class="text-sm font-extrabold text-slate-900 mt-0.5">Render (Gratuito)</p>
+                  <p class="text-[10px] code-tag text-violet-800 bg-white rounded-lg px-2 py-1 mt-2 border border-violet-200 break-all">
+                    https://minhas-viagens-api.onrender.com
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conexão final Render -> Vercel -->
+            <div class="mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-medium text-center">
+              A URL da API no <strong>Render</strong> é configurada na <strong>Vercel</strong> através da variável <code class="code-tag text-sky-300 font-bold">VITE_API_URL</code>.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- COLUNA DIREITA: PAINEL INTERATIVO "RAIO-X DO BLOCO" (4 colunas)    -->
+    <!-- ================================================================== -->
+    <aside class="lg:col-span-4 lg:sticky lg:top-36">
+      <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-lg shadow-indigo-100/50 overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3.5 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
+            <h2 class="text-sm font-extrabold tracking-wide uppercase">Raio-X do Bloco</h2>
+          </div>
+          <span id="rxLayerBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/20">
+            React
+          </span>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div>
+            <h3 id="rxTitle" class="text-lg font-extrabold text-slate-900 leading-snug">
+              Clique em um bloco do fluxograma
+            </h3>
+            <p id="rxFile" class="text-xs code-tag font-semibold text-indigo-600 mt-1 bg-indigo-50 inline-block px-2 py-0.5 rounded-md">
+              frontend/src/App.jsx
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">O que faz?</p>
+              <p id="rxWhat" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Selecione qualquer caixa nos fluxogramas ao lado para ver uma explicação direta sobre o papel daquela peça no código.
+              </p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Por que existe?</p>
+              <p id="rxWhy" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Cada camada tem uma responsabilidade única para deixar o projeto organizado, fácil de dar manutenção e no padrão de mercado.
+              </p>
+            </div>
+          </div>
+
+          <!-- Conceitos-chave -->
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Conceitos envolvidos</p>
+            <div id="rxTags" class="flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 code-tag">React</span>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 code-tag">C# .NET</span>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 code-tag">SQLite</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // Dicionário técnico didático para o painel "Raio-X do Bloco"
+    const NODE_INFO = {
+      'react-app': {
+        layer: 'Front-end (React)',
+        title: 'Aplicação React + Vite',
+        file: 'frontend/src/App.jsx',
+        what: 'É a interface que roda no navegador do usuário. O Vite compila e serve o código React super rápido durante o desenvolvimento.',
+        why: 'Permite dividir a tela em componentes reutilizáveis (cards, mapa, modal) que atualizam automaticamente quando os dados da API chegam.',
+        tags: ['React', 'Vite', 'JSX', 'SPA']
+      },
+      'api-js': {
+        layer: 'Front-end (React)',
+        title: 'Serviço de Chamadas HTTP',
+        file: 'frontend/src/services/api.js',
+        what: 'Centraliza o uso do fetch() para fazer a requisição HTTP GET para o back-end C# usando a URL salva em VITE_API_URL.',
+        why: 'Evita espalhar URLs e código de rede dentro dos componentes visuais. Se a URL da API mudar, você altera em um único arquivo.',
+        tags: ['fetch()', 'HTTP GET', 'async/await', 'JSON']
+      },
+      'resumo-cards': {
+        layer: 'Front-end (React)',
+        title: 'Componente dos 4 Cards do Topo',
+        file: 'frontend/src/components/ResumoCards.jsx',
+        what: 'Recebe o objeto "resumo" vindo do JSON da API e exibe: Total de Viagens, Total de Dias (únicos), Distância (km) e Destinos Diferentes.',
+        why: 'Isola a lógica visual do cabeçalho de estatísticas, deixando o App.jsx mais limpo e fácil de ler.',
+        tags: ['Props', 'Componente', 'CSS puro']
+      },
+      'mapa-viagens': {
+        layer: 'Front-end (React)',
+        title: 'Componente do Mapa com Fotinhas',
+        file: 'frontend/src/components/MapaViagens.jsx',
+        what: 'Renderiza o mapa do Google Maps e percorre a lista de viagens (usando .map()) para desenhar um AdvancedMarker circular com a foto de cada destino.',
+        why: 'Encapsula toda a configuração do Google Maps e os eventos de clique nos marcadores em um só lugar.',
+        tags: ['AdvancedMarker', 'Latitude/Longitude', 'onClick']
+      },
+      'modal-viagem': {
+        layer: 'Front-end (React)',
+        title: 'Modal de Detalhes da Viagem',
+        file: 'frontend/src/components/ModalViagem.jsx',
+        what: 'Abre uma janela sobre o mapa quando o usuário clica em uma foto, mostrando a imagem ampliada, datas, duração, distância e o relato completo.',
+        why: 'Mantém o mapa limpo e espaçoso, exibindo os textos longos apenas quando o usuário demonstra interesse em uma viagem específica.',
+        tags: ['useState', 'Renderização Condicional', 'UI Modal']
+      },
+      'aspnet-api': {
+        layer: 'Back-end (C# .NET)',
+        title: 'ASP.NET Core Web API',
+        file: 'backend/Program.cs',
+        what: 'É o servidor escrito em C# que recebe requisições HTTP, aplica as regras de negócio, consulta o banco e devolve respostas em JSON.',
+        why: 'Separa a lógica de dados e cálculos do front-end. O Program.cs também configura o CORS e a injeção de dependência.',
+        tags: ['ASP.NET Core', 'REST API', 'CORS', 'DI']
+      },
+      'controller': {
+        layer: 'Back-end (C# .NET)',
+        title: 'RetrospectivaController',
+        file: 'backend/Controllers/RetrospectivaController.cs',
+        what: 'É a porta de entrada da API. Expõe a rota GET /api/retrospectiva, chama o Service e devolve HTTP 200 OK com o JSON pronto.',
+        why: 'Controllers devem ser enxutos: eles só cuidam de receber a requisição HTTP e devolver a resposta, sem misturar regras de cálculo.',
+        tags: ['[ApiController]', '[HttpGet]', 'HTTP 200 OK']
+      },
+      'service': {
+        layer: 'Back-end (C# .NET)',
+        title: 'RetrospectivaService',
+        file: 'backend/Services/RetrospectivaService.cs',
+        what: 'Busca as viagens no AppDbContext usando LINQ (com AsNoTracking()), calcula a distância ida/volta de Araraquara via fórmula de Haversine e soma os totais dos 4 cards.',
+        why: 'Concentra toda a regra de negócio do C# em uma camada dedicada, facilitando testes e mantendo o Controller limpo.',
+        tags: ['LINQ', 'Haversine', 'AsNoTracking()', 'Regra de Negócio']
+      },
+      'dtos': {
+        layer: 'Back-end (C# .NET)',
+        title: 'DTOs (Data Transfer Objects)',
+        file: 'backend/DTOs/RetrospectivaResponseDto.cs',
+        what: 'São classes simples (ViagemDto, ResumoRetrospectivaDto) que definem exatamente quais campos vão sair no JSON para o React.',
+        why: 'Boa prática de mercado: nunca expomos a entidade do banco (Models/Viagem.cs) diretamente na API, garantindo segurança e controle do formato.',
+        tags: ['DTO', 'Mapeamento', 'JSON', 'Encapsulamento']
+      },
+      'ef-context': {
+        layer: 'EF Core / SQLite',
+        title: 'AppDbContext (Entity Framework Core)',
+        file: 'backend/Context/AppDbContext.cs',
+        what: 'É a ponte (ORM) entre o código C# e o banco de dados. Contém o DbSet<Viagem> que traduz consultas LINQ em comandos SQL automaticamente.',
+        why: 'Evita escrever SQL na mão e permite versionar a estrutura das tabelas com Migrations.',
+        tags: ['EF Core', 'ORM', 'DbSet<Viagem>', 'Migrations']
+      },
+      'sqlite': {
+        layer: 'EF Core / SQLite',
+        title: 'Banco de Dados SQLite',
+        file: 'backend/minhasviagens.db',
+        what: 'Banco de dados relacional salvo em um único arquivo .db. Na inicialização, o DbInitializer.cs verifica se está vazio e insere as viagens de 2026 (Seed).',
+        why: 'Não exige instalar servidor pesado (como SQL Server) e funciona perfeitamente em hospedagens gratuitas como o Render.',
+        tags: ['SQLite', 'SQL', 'Data Seeding', 'DbInitializer']
+      },
+      'google-maps': {
+        layer: 'Google Maps API',
+        title: 'Google Maps JavaScript API',
+        file: 'frontend/.env.local',
+        what: 'Serviço do Google que carrega os mapas interativos no navegador usando a biblioteca oficial @vis.gl/react-google-maps.',
+        why: 'Entrega mapas atualizados, zoom fluido e suporte a marcadores HTML customizados (AdvancedMarker) para exibir suas fotos.',
+        tags: ['Google Cloud', 'API Key', 'AdvancedMarker']
+      },
+      // Passos específicos da Aba 2 (Processo)
+      'proc-1': {
+        layer: 'Passo 1 • Front-end',
+        title: 'Carregamento Inicial do React',
+        file: 'frontend/src/App.jsx',
+        what: 'Quando a página abre, o React monta o componente principal e dispara o hook useEffect() automaticamente uma única vez.',
+        why: 'O useEffect com array vazio [] é o lugar padrão no React para buscar dados externos assim que a tela nasce.',
+        tags: ['useEffect', 'Ciclo de Vida', 'React']
+      },
+      'proc-2': {
+        layer: 'Passo 2 • Rede',
+        title: 'Requisição HTTP GET',
+        file: 'frontend/src/services/api.js',
+        what: 'O Front-end envia um pedido HTTP GET para /api/retrospectiva. O navegador checa se o CORS do back-end autoriza essa origem.',
+        why: 'Como React e API rodam em endereços/portas diferentes, o CORS no C# precisa liberar explicitamente a URL do React.',
+        tags: ['HTTP GET', 'CORS', 'fetch()']
+      },
+      'proc-3': {
+        layer: 'Passo 3 • Back-end',
+        title: 'Controller recebe o pedido',
+        file: 'backend/Controllers/RetrospectivaController.cs',
+        what: 'O ASP.NET Core roteia a URL /api/retrospectiva para o método Get() do Controller, que aciona o RetrospectivaService.',
+        why: 'Garante que a requisição passe pela camada correta de roteamento e injeção de dependência.',
+        tags: ['Roteamento', 'Controller', 'Injeção de Dependência']
+      },
+      'proc-4': {
+        layer: 'Passo 4 • ORM',
+        title: 'Consulta via EF Core',
+        file: 'backend/Services/RetrospectivaService.cs',
+        what: 'O Service executa _context.Viagens.AsNoTracking().ToListAsync() para pedir todas as viagens ao banco.',
+        why: 'AsNoTracking() avisa o EF Core que não vamos editar os registros, deixando a leitura mais rápida e leve na memória.',
+        tags: ['EF Core', 'AsNoTracking', 'async/await']
+      },
+      'proc-5': {
+        layer: 'Passo 5 • Banco',
+        title: 'Leitura no SQLite',
+        file: 'backend/Context/DbInitializer.cs',
+        what: 'O SQLite executa o SELECT gerado pelo EF Core e devolve as linhas da tabela Viagens convertidas em objetos C# (Models/Viagem).',
+        why: 'Os dados já estarão lá porque o DbInitializer rodou no startup da aplicação populando o banco.',
+        tags: ['SQL SELECT', 'SQLite', 'Model']
+      },
+      'proc-6': {
+        layer: 'Passo 6 • Regra de Negócio',
+        title: 'Cálculos com LINQ e DTOs',
+        file: 'backend/Services/RetrospectivaService.cs',
+        what: 'O Service usa LINQ (.Count(), .Distinct(), .Sum()) e Haversine para calcular a distância saindo de Araraquara e empacota tudo nos DTOs.',
+        why: 'Fazer os cálculos no back-end garante consistência e entrega o JSON já pronto para o React apenas exibir.',
+        tags: ['LINQ', 'Haversine', 'DTOs']
+      },
+      'proc-7': {
+        layer: 'Passo 7 • Renderização',
+        title: 'Tela Montada (Cards + Mapa)',
+        file: 'frontend/src/components/MapaViagens.jsx',
+        what: 'O React salva o JSON no estado (useState), preenche os 4 cards do topo e posiciona cada foto circular no Google Maps via AdvancedMarker.',
+        why: 'A atualização do estado dispara a re-renderização automática do React com os dados reais.',
+        tags: ['useState', 'JSON', 'AdvancedMarker']
+      },
+      'proc-8': {
+        layer: 'Passo 8 • Interação',
+        title: 'Decisão: Clique no Marcador',
+        file: 'frontend/src/App.jsx',
+        what: 'Se o usuário clicar em uma foto, o evento onClick guarda aquela viagem em um estado (viagemSelecionada) e abre o ModalViagem.jsx.',
+        why: 'Permite interatividade instantânea no navegador sem precisar fazer nenhuma nova requisição ao servidor.',
+        tags: ['Evento onClick', 'Estado', 'Decisão']
+      },
+      // Integrações & Deploy (Aba 3)
+      'int-react-api': {
+        layer: 'Integração A',
+        title: 'Comunicação React ⇄ API C#',
+        file: 'backend/Program.cs',
+        what: 'O React lê VITE_API_URL para saber onde está o servidor C#. O Program.cs configura AddCors() liberando localhost:5173 (dev) e a URL da Vercel (prod).',
+        why: 'Sem o CORS configurado, o navegador bloqueia a resposta da API por segurança.',
+        tags: ['CORS', 'VITE_API_URL', 'JSON']
+      },
+      'int-react-maps': {
+        layer: 'Integração B',
+        title: 'Segurança da Chave do Google Maps',
+        file: 'frontend/.env.local',
+        what: 'A chave fica em .env.local (fora do Git). No Google Cloud Console, ativamos a restrição de HTTP Referrer para ela só funcionar no seu domínio.',
+        why: 'Impede que outras pessoas copiem sua API Key e usem sua cota gratuita em outros sites.',
+        tags: ['.env.local', 'HTTP Referrer', 'Segurança']
+      },
+      'int-ef-sqlite': {
+        layer: 'Integração C',
+        title: 'Migrations e Seed Automático',
+        file: 'backend/Context/DbInitializer.cs',
+        what: 'As Migrations criam a tabela Viagens no SQLite e o DbInitializer preenche os dados iniciais ao iniciar a API.',
+        why: 'Se o servidor gratuito do Render reiniciar e apagar o arquivo .db, a API recria o banco sozinha em segundos.',
+        tags: ['Migrations', 'Seed', 'SQLite']
+      },
+      'deploy-pc': {
+        layer: 'Deploy • Origem',
+        title: 'Ambiente Local (Desenvolvimento)',
+        file: 'MinhasViagens2026/',
+        what: 'Onde você programa e testa com o Antigravity antes de enviar as alterações com git push.',
+        why: 'Permite validar tudo localmente antes de atualizar o site público.',
+        tags: ['Git', 'VS Code', 'Antigravity']
+      },
+      'deploy-github': {
+        layer: 'Deploy • Repositório',
+        title: 'GitHub + .gitignore',
+        file: '.gitignore',
+        what: 'Guarda o código-fonte na nuvem. O arquivo .gitignore impede que .env.local (chaves), node_modules/, bin/, obj/ e *.db subam.',
+        why: 'Mantém o repositório limpo, leve e seguro, além de disparar deploys automáticos na Vercel e no Render.',
+        tags: ['GitHub', '.gitignore', 'CI/CD']
+      },
+      'deploy-vercel': {
+        layer: 'Deploy • Front-end',
+        title: 'Hospedagem na Vercel',
+        file: 'frontend/',
+        what: 'Conecta no GitHub, faz o build do React (npm run build) e publica em um link HTTPS gratuito (.vercel.app).',
+        why: 'É gratuita para projetos pessoais e atualiza o site sozinha toda vez que você faz git push.',
+        tags: ['Vercel', 'HTTPS', 'Variáveis de Ambiente']
+      },
+      'deploy-render': {
+        layer: 'Deploy • Back-end',
+        title: 'Hospedagem no Render',
+        file: 'backend/Dockerfile',
+        what: 'Lê o Dockerfile da pasta backend/, compila a API .NET em um container Linux e disponibiliza o endpoint público.',
+        why: 'Plano gratuito sem cartão de crédito ideal para APIs C# de portfólio (hiberna após 15 min sem uso).',
+        tags: ['Render', 'Docker', 'ASP.NET Core']
+      }
+    };
+
+    let currentTab = 'arquitetura';
+    let simTimer = null;
+    let isSimulating = false;
+
+    // Alterna entre as 3 abas
+    function switchTab(tabName) {
+      stopSimulation();
+      currentTab = tabName;
+
+      const tabs = ['arquitetura', 'processo', 'integracao'];
+      tabs.forEach(t => {
+        const sec = document.getElementById('tab-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/20';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+
+      // Seleciona um bloco inicial pertinente para cada aba
+      if (tabName === 'arquitetura') selectNode('react-app');
+      if (tabName === 'processo') selectNode('proc-1');
+      if (tabName === 'integracao') selectNode('int-react-api');
+    }
+
+    // Atualiza o painel "Raio-X do Bloco" e destaca o nó clicado
+    function selectNode(nodeKey, clickedEl = null) {
+      const data = NODE_INFO[nodeKey];
+      if (!data) return;
+
+      // Remove destaque anterior
+      document.querySelectorAll('.flow-node').forEach(el => {
+        el.classList.remove('node-active', 'sim-pulse');
+      });
+
+      // Destaca o elemento clicado (ou o primeiro com o data-node correspondente na aba atual)
+      const targetEl = clickedEl || document.querySelector(`#tab-${currentTab} [data-node="${nodeKey}"]`);
+      if (targetEl) {
+        targetEl.classList.add('node-active');
+      }
+
+      // Preenche o painel Raio-X
+      document.getElementById('rxLayerBadge').textContent = data.layer;
+      document.getElementById('rxTitle').textContent = data.title;
+      document.getElementById('rxFile').textContent = data.file;
+      document.getElementById('rxWhat').textContent = data.what;
+      document.getElementById('rxWhy').textContent = data.why;
+
+      const tagsContainer = document.getElementById('rxTags');
+      tagsContainer.innerHTML = data.tags.map(tag => `
+        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 code-tag">${tag}</span>
+      `).join('');
+    }
+
+    // Simulação animada passo a passo na Aba 2 (Processo)
+    function toggleSimulation() {
+      if (isSimulating) {
+        stopSimulation();
+        return;
+      }
+
+      isSimulating = true;
+      document.getElementById('simIcon').textContent = '⏹';
+      document.getElementById('simLabel').textContent = 'Parar Simulação';
+
+      const sequence = [
+        { id: 'step-1', key: 'proc-1' },
+        { id: 'step-2', key: 'proc-2' },
+        { id: 'step-3', key: 'proc-3' },
+        { id: 'step-4', key: 'proc-4' },
+        { id: 'step-5', key: 'proc-5' },
+        { id: 'step-6', key: 'proc-6' },
+        { id: 'step-7', key: 'proc-7' },
+        { id: 'step-8', key: 'proc-8' },
+        { id: 'step-9', key: 'modal-viagem' }
+      ];
+
+      let index = 0;
+
+      function runStep() {
+        if (!isSimulating || index >= sequence.length) {
+          stopSimulation();
+          return;
+        }
+
+        const current = sequence[index];
+        const el = document.getElementById(current.id);
+        selectNode(current.key, el);
+
+        if (el) {
+          el.classList.add('sim-pulse');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        index++;
+        simTimer = setTimeout(runStep, 1800);
+      }
+
+      runStep();
+    }
+
+    function stopSimulation() {
+      isSimulating = false;
+      if (simTimer) {
+        clearTimeout(simTimer);
+        simTimer = null;
+      }
+      document.getElementById('simIcon').textContent = '▶';
+      document.getElementById('simLabel').textContent = 'Simular Fluxo';
+      document.querySelectorAll('.sim-pulse').forEach(el => el.classList.remove('sim-pulse'));
+    }
+
+    // Inicializa com o primeiro bloco selecionado
+    window.addEventListener('DOMContentLoaded', () => {
+      selectNode('react-app');
+    });
+  </script>
+</body>
+</html>
