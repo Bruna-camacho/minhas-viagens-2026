@@ -34,9 +34,9 @@
 ## Fase 5: Deploy e Publicação
 - [x] Ajustar o CORS no `backend/Program.cs` para ler a URL permitida de uma variável de ambiente (`FrontendUrl`), separada por ambiente (`appsettings.Development.json` para `http://localhost:5173` local e variável de ambiente em produção, aceitando múltiplas URLs separadas por vírgula e removendo `/` final).
 - [x] Criar um `Dockerfile` (multi-stage build `.NET 10` Debian + usuário não-root `$APP_UID`) e `.dockerignore` na pasta `backend/` para empacotar a API .NET *(a ser validado no build do Render)*.
-- [ ] Subir o repositório completo para o GitHub (conferindo antes se `.env.local` e `*.db` estão ignorados no `.gitignore`).
-- [ ] Fazer o deploy do `backend/` no Render (ou Azure) e validar se o endpoint `GET /api/retrospectiva` responde em produção.
-- [ ] Fazer o deploy do `frontend/` na Vercel configurando a pasta raiz como `frontend/` e adicionando as variáveis de ambiente `VITE_API_URL` (URL da API publicada) e `VITE_GOOGLE_MAPS_API_KEY`.
-- [ ] No Google Cloud Console, adicionar o domínio final da Vercel (ex: `https://seu-projeto.vercel.app/*`) nas restrições de referrer HTTP da chave do Google Maps.
-- [ ] Testar a aplicação publicada no navegador e no celular para validar o carregamento dos 4 cards, mapa e fotos.
+- [x] Subir o repositório completo para o GitHub (https://github.com/Bruna-camacho/minhas-viagens-2026 — público, com `.env.local` e `*.db` ignorados no `.gitignore` e pasta duplicada `docs/Fotos/` removida).
+- [x] Fazer o deploy do `backend/` no Render (`https://retrospectiva-2026-ak7o.onrender.com`, Runtime Docker, `Root Directory: backend/`, `PORT=8080`) e validar que `GET /api/retrospectiva` responde em produção com as 9 viagens.
+- [x] Fazer o deploy do `frontend/` na Vercel (`https://minhas-viagens-2026-retrospectiva.vercel.app`, `Root Directory: frontend/`, variáveis `VITE_API_URL`, `VITE_GOOGLE_MAPS_API_KEY` e `VITE_GOOGLE_MAPS_MAP_ID`, timeout de `60s` em `api.ts`, `FrontendUrl` configurado no Render e **Vercel Web Analytics** ativado via `@vercel/analytics`).
+- [x] No Google Cloud Console, adicionar o domínio final da Vercel (`https://minhas-viagens-2026-retrospectiva.vercel.app/*`) nas restrições de referrer HTTP (Sites) da chave `Retrospectiva` do Google Maps.
+- [x] Testar a aplicação publicada no navegador e no celular para validar o carregamento dos 4 cards, mapa, fotos, vídeo e Vercel Web Analytics.
  
